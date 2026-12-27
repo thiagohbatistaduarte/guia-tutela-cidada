@@ -356,6 +356,7 @@
     <h2>Validação</h2>${VALID ? renderBlocks(VALID.blocks) : ""}
     <h2>Compartilhar</h2><p>Envie o endereço deste app para outras pessoas ou instale-o na tela inicial do celular.</p>
     <div class="row"><button class="btn" id="s-share">Compartilhar o app</button></div>
+    <div class="card" style="text-align:center"><img src="qrcode.png" alt="QR Code com o endereço do app" style="width:min(260px,80%);height:auto"><p class="muted">Aponte a câmera do celular para abrir o guia. Use em aulas, cartazes e reuniões.</p><a class="btn sec" href="qrcode.png" download="qrcode-guia-tutela-cidada.png">Baixar QR Code</a></div>
     ${installBox()}
     <p class="note">Versão experimental · dezembro de 2026</p>`;
   pages.sobre.after = () => {
@@ -364,20 +365,31 @@
 
   // ---------- Instalação / compartilhamento ----------
   let deferred = null;
-  window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); deferred = e; const b = document.getElementById("inst-btn"); if (b) b.hidden = false; });
+  window.addEventListener("beforeinstallprompt", e => { e.preventDefault(); deferred = e; });
   const isStandalone = () => window.matchMedia("(display-mode: standalone)").matches || navigator.standalone;
   function installBox() {
     if (isStandalone()) return "";
-    const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
     return `<div class="install"><b>Instale na tela inicial</b>
-      <p class="muted" style="margin:.3em 0 .6em">${ios ? "No Safari, toque em Compartilhar e depois em “Adicionar à Tela de Início”." : "Use o botão abaixo ou, no menu do navegador, escolha “Instalar app” ou “Adicionar à tela inicial”."} Depois de aberto uma vez, o guia funciona mesmo sem internet.</p>
-      <button class="btn" id="inst-btn" ${deferred ? "" : "hidden"}>Instalar o app</button></div>`;
+      <p class="muted" style="margin:.3em 0 .6em">O guia vira um ícone no celular e funciona mesmo sem internet depois de aberto uma vez.</p>
+      <button class="btn" id="inst-btn">Instalar o app</button><div id="inst-help"></div></div>`;
+  }
+  function installHelp() {
+    const ua = navigator.userAgent;
+    const ios = /iphone|ipad|ipod/i.test(ua) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    const inapp = /FBAN|FBAV|Instagram|WhatsApp|Line\/|; wv\)/i.test(ua);
+    const samsung = /SamsungBrowser/i.test(ua);
+    if (inapp) return "Você abriu o link dentro de outro aplicativo (como WhatsApp ou Instagram), que não permite instalar. Toque nos três pontinhos ou no ícone de compartilhar e escolha <b>Abrir no navegador</b> (Chrome ou Safari). Depois toque de novo em Instalar.";
+    if (ios) return "No iPhone, a instalação é feita pelo navegador: toque no botão <b>Compartilhar</b> (o quadrado com a seta para cima), role as opções e escolha <b>Adicionar à Tela de Início</b>. Depois toque em <b>Adicionar</b>.";
+    if (samsung) return "No Samsung Internet, toque no menu <b>☰</b>, depois em <b>Adicionar página a</b> e escolha <b>Tela inicial</b>.";
+    return "Toque no menu do navegador (<b>⋮</b>, no canto superior direito do Chrome) e escolha <b>Instalar app</b> ou <b>Adicionar à tela inicial</b>. Se a opção não aparecer, recarregue a página e espere alguns segundos.";
   }
   document.addEventListener("click", e => {
-    if (e.target && e.target.id === "inst-btn" && deferred) {
-      deferred.prompt(); deferred.userChoice.finally(() => { deferred = null; e.target.hidden = true; });
-    }
+    if (!e.target || e.target.id !== "inst-btn") return;
+    if (deferred) { deferred.prompt(); deferred.userChoice.finally(() => { deferred = null; }); return; }
+    const h = document.getElementById("inst-help");
+    if (h) h.innerHTML = `<p class="pending" style="margin-top:10px">${installHelp()}</p>`;
   });
+  window.addEventListener("appinstalled", () => { toast("App instalado"); document.querySelectorAll(".install").forEach(x => x.remove()); });
   function shareApp() {
     const url = location.href.split("#")[0];
     if (navigator.share) navigator.share({ title: "Guia de Tutela Cidadã de Áreas Verdes", text: "Como defender uma área verde do seu bairro: rotas, prazos e modelos.", url }).catch(() => { });

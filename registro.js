@@ -58,8 +58,8 @@
     if (window.L) return Promise.resolve(window.L);
     if (leafletP) return leafletP;
     leafletP = new Promise((res, rej) => {
-      const css = document.createElement("link"); css.rel = "stylesheet"; css.href = "vendor/leaflet/leaflet.css"; document.head.appendChild(css);
-      const s = document.createElement("script"); s.src = "vendor/leaflet/leaflet.js"; s.onload = () => res(window.L); s.onerror = rej; document.head.appendChild(s);
+      const css = document.createElement("link"); css.rel = "stylesheet"; css.href = "leaflet.css"; document.head.appendChild(css);
+      const s = document.createElement("script"); s.src = "leaflet.js"; s.onload = () => res(window.L); s.onerror = rej; document.head.appendChild(s);
     });
     return leafletP;
   }
@@ -264,7 +264,7 @@
     }
     try {
       const L = await loadLeaflet();
-      L.Icon.Default.imagePath = "vendor/leaflet/images/";
+      L.Icon.Default.imagePath = "./";
       map = L.map("a-map", { zoomControl: true }).setView(a.lat != null ? [a.lat, a.lng] : [-15.8, -47.9], a.lat != null ? a.zoom : 4);
       const sat = L.layerGroup([L.tileLayer(ESRI, { maxZoom: 19, attribution: ESRI_ATTR }), L.tileLayer(ESRI_LABELS, { maxZoom: 19 })]).addTo(map);
       const osm = L.tileLayer(OSM, { maxZoom: 19, attribution: "© OpenStreetMap" });
